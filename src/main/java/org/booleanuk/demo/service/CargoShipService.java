@@ -1,12 +1,15 @@
 package org.booleanuk.demo.service;
 
+import org.booleanuk.demo.error.CustomException;
 import org.booleanuk.demo.model.dto.CargoShipDto;
 import org.booleanuk.demo.model.jpa.CargoShip;
+import org.booleanuk.demo.error.CustomException;
 import org.booleanuk.demo.repo.CargoShipRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+import reactor.util.retry.Retry;
 
 import java.time.Duration;
 import java.util.List;
@@ -28,8 +31,34 @@ public class CargoShipService {
 
         return Mono.fromCallable(() -> cargoShipRepository.findById(id))
                 .subscribeOn(Schedulers.boundedElastic())
-                .flatMap(Mono::justOrEmpty);
+                .flatMap(Mono::justOrEmpty)
+                .switchIfEmpty(Mono.error(new CustomException.CargoNotFoundException("Cargo not found")));
     }
+    public Mono<CargoShip> getByIdCustom(long id) {
+        return Flux.interval(Duration.ofSeconds(1))
+                .flatMap(tick -> Mono.fromCallable(() -> cargoShipRepository.findById(id))
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .flatMap(c -> {
+                            if (c.isPresent()) {
+                                CargoShip cargo = c.get();
+
+                                if (cargo.getLocation() == null) {
+                                    return Mono.empty();
+                                }
+
+                                if (cargo.getNation().equalsIgnoreCase("unknown")) {
+                                    throw new CustomException.UnknownNationException("Hello");
+                                }
+
+                                return Mono.just(cargo);
+                            } else {
+                                return Mono.error(new CustomException.CargoNotFoundException("Cargo not found"));
+                            }
+                        })
+                )
+                .next();
+    }
+
     public Mono<CargoShip> save(CargoShip cargoShip) {
 
         return Mono.fromCallable(() -> cargoShipRepository.save(cargoShip))
@@ -68,7 +97,11 @@ public class CargoShipService {
                 .flatMap(tick->getById(id)
                         .onErrorMap(ex -> new Throwable("hej")))
                 .subscribeOn(Schedulers.boundedElastic())
-                .distinct(cargoShip -> List.of(cargoShip.getLocation(), cargoShip.getNation()));
+                .distinct(cargoShip -> List.of(cargoShip.getLocation(), cargoShip.getNation()))
+                .take(Duration.ofMinutes(1));
     }
+
+
+
 
 }

@@ -28,7 +28,7 @@ public class CargoShipController {
         return cargoShipService.getById(id);
     }
     @PostMapping
-    public Mono<CargoShip> createCargoShip(CargoShipDto dto) {
+    public Mono<CargoShip> createCargoShip(@RequestBody CargoShipDto dto) {
         return cargoShipService.createCargo(dto);
     }
     @PutMapping("{id}")
@@ -42,5 +42,9 @@ public class CargoShipController {
     @GetMapping(value = "{id}/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<CargoShip> subscribe(@PathVariable long id) {
         return cargoShipService.subscribe(id);
+    }
+    @GetMapping(value = "{id}/custom", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Mono<CargoShip> getByIdCustom(@PathVariable long id) {
+        return cargoShipService.getByIdCustom(id);
     }
 }
