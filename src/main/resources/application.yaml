@@ -8,8 +8,8 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:4432/{db-name}
-    username: admin
+    url: jdbc:postgresql://localhost:5432/webflux-flux
+    username: davidstern
     password: admin
     max-active: 5
     max-idle: 5
